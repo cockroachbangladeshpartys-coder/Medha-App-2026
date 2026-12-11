@@ -22,7 +22,7 @@ jobs:
 
       - name: Extract Handoff Package
         run: |
-          unzip -o Medha-Handoff-Package.zip -d 
+          unzip -l handoff/Medha-Handoff-Package/01-Original-Source/Medha-Updated-Source-v1.5.zip | head -n 40
 
       - name: Extract Original Medha Source
         run: |
