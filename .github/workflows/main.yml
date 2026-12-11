@@ -1,0 +1,73 @@
+
+name: Build Medha Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Handoff Package
+        run: |
+          unzip -o Medha-Handoff-Package.zip -d handoff
+
+      - name: Extract Original Medha Source
+        run: |
+          unzip -o handoff/Medha-Handoff-Package/01-Original-Source/Medha-Updated-Source-v1.5.zip -d project
+
+      - name: Find Gradle Project
+        run: |
+          GRADLEW="$(find project -type f -name gradlew -print -quit)"
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found!"
+            find project -maxdepth 5 -type f | head -100
+            exit 1
+          fi
+
+          echo "Found Gradle: $GRADLEW"
+          chmod +x "$GRADLEW"
+          echo "GRADLEW=$GRADLEW" >> "$GITHUB_ENV"
+
+      
+      - name: Build Medha APK
+        run: |
+          cd "$(dirname "$GRADLEW")"
+
+          mkdir -p MEDHA
+
+          keytool -genkeypair -v \
+            -keystore MEDHA/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          chmod +x gradlew
+
+          ./gradlew --no-daemon assembleDebug
+          
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Medha-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
