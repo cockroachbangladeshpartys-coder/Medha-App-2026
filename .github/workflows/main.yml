@@ -43,22 +43,32 @@ jobs:
 
       - name: Build Medha APK
         run: |
-          PROJECT_DIR="$(cd "$(dirname "$GRADLEW")" && pwd)"
-          echo "Project directory: $PROJECT_DIR"
+          echo "=== Workspace & Project Structure ==="
+          pwd
+          ls -la "$GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE/project" || true
+          find "$GITHUB_WORKSPACE/project" -maxdepth 4 -iname "*keystore*" -o -iname "MEDHA" || true
 
-          mkdir -p "$PROJECT_DIR/MEDHA"
-          if [ ! -f "$PROJECT_DIR/MEDHA/debug.keystore" ]; then
-            keytool -genkeypair -v -noprompt \
-              -keystore "$PROJECT_DIR/MEDHA/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          TARGET_DIR="$GITHUB_WORKSPACE/project/MEDHA"
+          if [ -e "$TARGET_DIR" ] && [ ! -d "$TARGET_DIR" ]; then
+            rm -f "$TARGET_DIR"
           fi
+          mkdir -p "$TARGET_DIR"
 
+          rm -f "$TARGET_DIR/debug.keystore"
+          keytool -genkeypair -v -noprompt \
+            -keystore "$TARGET_DIR/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          ls -lh "$TARGET_DIR/debug.keystore"
+
+          PROJECT_DIR="$(cd "$(dirname "$GRADLEW")" && pwd)"
           "$PROJECT_DIR/gradlew" -p "$PROJECT_DIR" --no-daemon assembleDebug
 
       - name: Upload APK
